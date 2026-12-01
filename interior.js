@@ -651,7 +651,7 @@
         });
       });
     }, { rootMargin: '-30% 0px -60% 0px' });
-    ['works', 'portraits', 'sites', 'social'].forEach(function (id) {
+    ['works', 'portraits', 'journal', 'sites', 'social'].forEach(function (id) {
       var el = $(id); if (el) io.observe(el);
     });
   }
