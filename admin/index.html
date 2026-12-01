@@ -45,16 +45,38 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 <div class="field"><label>眉题</label><input id="gardenEyebrow"></div><div class="grid2"><div class="field"><label>主标题</label><input id="gardenTitle"></div><div class="field"><label>标题强调文字</label><input id="gardenAccent"></div></div>
 <div class="field"><label>副标题</label><input id="gardenSubtitle"></div><div class="field"><label>作者身份说明</label><input id="gardenRole"></div><div class="status" id="gardenStatus"></div>
 </section>
-<section class="panel hidden" id="tab-stats"><div class="toolbar"><h2>访问统计</h2><button class="btn" id="saveAnalytics">保存统计设置</button></div>
-<div class="notice">使用 GoatCounter 统计页面浏览量、独立访客、来源与热门页面。需要先在 GoatCounter 创建免费站点，再把站点代码填在这里。统计数据由 GoatCounter 提供，不存放在 GitHub。</div>
-<div class="field"><label>GoatCounter 站点代码（例如 fiona-garden）</label><input id="goatCode" placeholder="your-site-code"></div><div class="status" id="statsStatus"></div><a class="pill" href="https://www.goatcounter.com/" target="_blank" rel="noopener">打开 GoatCounter ↗</a>
+<section class="panel hidden" id="tab-stats">
+<div class="toolbar"><h2>访问统计</h2><div class="actions"><button class="btn secondary" id="openGoat">完整报表 ↗</button><button class="btn" id="loadGoatStats">刷新数据</button></div></div>
+<div class="notice">连接 GoatCounter 只读统计 API。API 密钥仅保存在当前页面内存中，不会写入 GitHub；退出后台或刷新页面后需要重新输入。请只创建并使用带有 “Read statistics” 权限的 API key。</div>
+<div class="grid2">
+ <div class="field"><label>GoatCounter 站点代码</label><input id="goatCode" value="fiona-garden" placeholder="fiona-garden"></div>
+ <div class="field"><label>统计时间范围</label><select id="goatRange"><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option><option value="365">最近 1 年</option></select></div>
+</div>
+<div class="field"><label>GoatCounter API Key（只读统计权限）</label><input id="goatApiKey" type="password" autocomplete="off" placeholder="粘贴 GoatCounter 的只读 API key"></div>
+<div class="actions"><button class="btn" id="connectGoat">连接并读取统计</button><button class="btn secondary" id="clearGoatKey">清除密钥</button></div>
+<div class="status" id="statsStatus">尚未连接。先创建 GoatCounter API key，再粘贴到上方。</div>
+<div id="goatDashboard" class="hidden">
+ <div class="topstats" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat"><b id="goatTotal">—</b><span class="muted">访问次数（GoatCounter visits）</span></div>
+  <div class="stat"><b id="goatPages">—</b><span class="muted">有访问记录的页面</span></div>
+  <div class="stat"><b id="goatTopPage">—</b><span class="muted">最受欢迎页面</span></div>
+ </div>
+ <div class="panel" style="box-shadow:none;margin:12px 0"><div class="toolbar"><h3 style="margin:0">每日访问趋势</h3><span class="muted" id="goatRangeLabel"></span></div><div id="goatChart" style="display:flex;align-items:end;gap:5px;height:160px;border-bottom:1px solid var(--line);padding:10px 4px 0"></div><div id="goatChartLabels" class="muted" style="display:flex;justify-content:space-between;font-size:11px;margin-top:6px"></div></div>
+ <div class="grid2">
+  <div class="panel" style="box-shadow:none"><h3 style="margin:0 0 10px">热门页面</h3><div id="goatPageList"></div></div>
+  <div class="panel" style="box-shadow:none"><h3 style="margin:0 0 10px">访问来源</h3><div id="goatRefList"></div></div>
+  <div class="panel" style="box-shadow:none"><h3 style="margin:0 0 10px">访客地区</h3><div id="goatLocationList"></div></div>
+  <div class="panel" style="box-shadow:none"><h3 style="margin:0 0 10px">浏览器</h3><div id="goatBrowserList"></div></div>
+ </div>
+</div>
+<p class="muted" style="font-size:12px;margin-top:14px">说明：这里展示 GoatCounter API 返回的访问/访客统计，不把 visits 误称为独立用户数；详细定义及原始报表请打开 GoatCounter。</p>
 </section>
 </main></div></div>
 <script>
 (function(){
 'use strict';
 const OWNER='Yufei0157',REPO='Fiona-garden',BRANCH='main',API='https://api.github.com/repos/'+OWNER+'/'+REPO;
-let token='',content={},articles=[],garden={},analytics={},editing=-1;
+let token='',goatApiToken='',content={},articles=[],garden={},analytics={},editing=-1;
 const $=id=>document.getElementById(id), say=(id,msg)=>$(id).textContent=msg;
 const headers=()=>({'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'});
 async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||('GitHub API '+r.status));return d}
@@ -69,7 +91,7 @@ async function loadAll(){const [c,a,g,s]=await Promise.all(['site-content.json',
 content=JSON.parse(c.text);articles=JSON.parse(a.text);garden=JSON.parse(g.text);analytics=JSON.parse(s.text);renderAll()}
 function showTab(name){document.querySelectorAll('.side button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+name))}
 document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-function renderAll(){ $('photoStat').textContent=content.photos.length;$('portraitStat').textContent=content.portraits.length;$('articleStat').textContent=articles.filter(a=>a.published).length;renderGallery();renderProfile();renderCollections();renderArticles();renderGarden();$('goatCode').value=analytics.goatcounterCode||''}
+function renderAll(){ $('photoStat').textContent=content.photos.length;$('portraitStat').textContent=content.portraits.length;$('articleStat').textContent=articles.filter(a=>a.published).length;renderGallery();renderProfile();renderCollections();renderArticles();renderGarden();$('goatCode').value=analytics.goatcounterCode||'fiona-garden'}
 function renderGallery(){const set=$('gallerySet').value,arr=content[set]||[];$('galleryList').innerHTML=arr.map((p,i)=>'<div class="item"><img class="thumb" src="../works/plates/thumbs/'+encodeURIComponent(p.f)+'" onerror="this.src=\'../works/plates/'+encodeURIComponent(p.f)+'\'"><div><input data-i="'+i+'" data-k="t" value="'+esc(p.t||'')+'" placeholder="作品标题"><input data-i="'+i+'" data-k="n" value="'+esc(p.n||'')+'" placeholder="一句说明"><small>'+esc(p.f||'')+'</small></div><button class="btn warn" data-del="'+i+'">删除</button></div>').join('')||'<p class="muted">还没有图片。</p>'}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 $('gallerySet').onchange=renderGallery;
@@ -91,8 +113,64 @@ $('cancelArticle').onclick=()=>$('articleEditor').classList.add('hidden');
 $('saveArticle').onclick=async()=>{const a={title:$('articleTitle').value.trim(),summary:$('articleSummary').value.trim(),body:$('articleBody').value,date:$('articleDate').value,published:$('articlePublished').value==='true'};if(!a.title)return say('articleStatus','请填写标题。');if(editing<0)articles.unshift(a);else articles[editing]=a;try{await saveJson('articles/index.json',articles,'Publish or update article');say('articleStatus','文章已保存。');$('articleEditor').classList.add('hidden');renderAll()}catch(e){say('articleStatus','保存失败：'+e.message)}};
 function renderGarden(){['mode','eyebrow','title','accent','subtitle','role'].forEach(k=>{const id=k==='accent'?'gardenAccent':k==='role'?'gardenRole':'garden'+k[0].toUpperCase()+k.slice(1);$(id).value=garden[k]||''})}
 $('saveGarden').onclick=async()=>{try{garden={mode:$('gardenMode').value,eyebrow:$('gardenEyebrow').value,title:$('gardenTitle').value,accent:$('gardenAccent').value,subtitle:$('gardenSubtitle').value,role:$('gardenRole').value};await saveJson('garden-settings.json',garden,'Update 3D garden settings');say('gardenStatus','花园设置已保存。')}catch(e){say('gardenStatus',e.message)}};
+
+// GoatCounter read-only dashboard. The API key is held only in this page's memory.
+const goatBase=()=> 'https://'+($('goatCode').value.trim()||'fiona-garden')+'.goatcounter.com/api/v0';
+async function goatGet(path){
+ const r=await fetch(goatBase()+path,{headers:{'Accept':'application/json','Authorization':'Bearer '+goatApiToken}});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||('GoatCounter API 返回 '+r.status+'；请检查 API key 权限和站点代码。'));
+ return d;
+}
+function dateParam(days){
+ const end=new Date(),start=new Date();start.setDate(start.getDate()-Number(days));
+ const fmt=d=>d.toISOString().slice(0,10)+'T00:00:00Z';
+ return 'start='+encodeURIComponent(fmt(start))+'&end='+encodeURIComponent(fmt(end));
+}
+function metricRows(id,items){
+ const el=$(id); if(!items||!items.length){el.innerHTML='<p class="muted">暂无数据</p>';return}
+ el.innerHTML=items.slice(0,8).map(x=>'<div class="metric-row"><span>'+esc(x.name||x.path||'未知')+'</span><span>'+Number(x.count||0).toLocaleString()+'</span></div>').join('');
+}
+function renderGoatChart(stats){
+ const rows=(stats||[]).slice(-30),max=Math.max(1,...rows.map(x=>Number(x.daily||0)));
+ $('goatChart').innerHTML=rows.map(x=>'<div title="'+esc(x.day||'')+': '+Number(x.daily||0)+' visits" style="height:'+Math.max(3,Number(x.daily||0)/max*100)+'%"></div>').join('')||'<span class="muted">暂无趋势数据</span>';
+ $('goatChartLabels').innerHTML=rows.length?'<span>'+esc(rows[0].day||'')+'</span><span>'+esc(rows[rows.length-1].day||'')+'</span>':'';
+}
+async function loadGoatDashboard(){
+ if(!goatApiToken)return say('statsStatus','请先输入 GoatCounter API key。');
+ const days=$('goatRange').value,range=dateParam(days);
+ say('statsStatus','正在读取 GoatCounter 数据…');
+ try{
+  const q=await Promise.all([
+   goatGet('/stats/total?'+range),
+   goatGet('/stats/hits?'+range+'&limit=100&group=day'),
+   goatGet('/stats/toprefs?'+range+'&limit=8'),
+   goatGet('/stats/locations?'+range+'&limit=8'),
+   goatGet('/stats/browsers?'+range+'&limit=8')
+  ]);
+  const total=q[0],hits=q[1],pages=hits.hits||[];
+  $('goatTotal').textContent=Number(total.total||0).toLocaleString();
+  $('goatPages').textContent=pages.length.toLocaleString();
+  $('goatTopPage').textContent=pages[0]?(pages[0].path||pages[0].title||'—'):'—';
+  $('goatTopPage').title=$('goatTopPage').textContent;
+  $('goatRangeLabel').textContent='最近 '+days+' 天';
+  renderGoatChart(total.stats||[]);
+  metricRows('goatPageList',pages);
+  metricRows('goatRefList',q[2].stats||[]);
+  metricRows('goatLocationList',q[3].stats||[]);
+  metricRows('goatBrowserList',q[4].stats||[]);
+  $('goatDashboard').classList.remove('hidden');
+  say('statsStatus','统计数据已更新。');
+ }catch(e){$('goatDashboard').classList.add('hidden');say('statsStatus','读取失败：'+e.message+' 如果提示 403，请确认 API key 勾选了 Read statistics；401 则检查密钥是否正确。')}
+}
+$('connectGoat').onclick=async()=>{const key=$('goatApiKey').value.trim();if(!key)return say('statsStatus','请先粘贴 GoatCounter API key。');goatApiToken=key;await loadGoatDashboard()};
+$('loadGoatStats').onclick=loadGoatDashboard;
+$('goatRange').onchange=()=>{if(goatApiToken)loadGoatDashboard()};
+$('clearGoatKey').onclick=()=>{goatApiToken='';$('goatApiKey').value='';$('goatDashboard').classList.add('hidden');say('statsStatus','API key 已从当前页面内存清除。')};
+$('openGoat').onclick=()=>window.open('https://'+($('goatCode').value.trim()||'fiona-garden')+'.goatcounter.com/','_blank','noopener');
+
 $('saveAnalytics').onclick=async()=>{try{analytics={goatcounterCode:$('goatCode').value.trim(),enabled:!!$('goatCode').value.trim()};await saveJson('analytics.json',analytics,'Update analytics settings');say('statsStatus','统计设置已保存；启用后请等待网站重新部署。')}catch(e){say('statsStatus',e.message)}};
 $('loginBtn').onclick=async()=>{const t=$('token').value.trim();if(!t)return say('loginStatus','请先输入 Token。');token=t;$('token').value='';try{say('loginStatus','正在验证…');const me=await request(API);if(!me.permissions||!me.permissions.push)throw new Error('当前 Token 没有此仓库写权限。');await loadAll();$('loginView').classList.add('hidden');$('app').classList.remove('hidden')}catch(e){token='';say('loginStatus','授权失败：'+e.message);$('token').value=''}};
-$('logout').onclick=()=>{token='';content={};articles=[];garden={};analytics={};$('app').classList.add('hidden');$('loginView').classList.remove('hidden');$('token').value=''};
+$('logout').onclick=()=>{token='';goatApiToken='';$('goatApiKey').value='';$('goatDashboard').classList.add('hidden');content={};articles=[];garden={};analytics={};$('app').classList.add('hidden');$('loginView').classList.remove('hidden');$('token').value=''};
 })();
 </script></body></html>
