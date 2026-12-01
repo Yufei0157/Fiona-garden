@@ -131,6 +131,19 @@
   function srcOf(p) { return p.data ? p.data : PLATE + p.f; }
   function thumbOf(p) { return p.thumb ? p.thumb : THUMB + p.f; }
 
+  function renderArticles() {
+    var section = $('journalGrid');
+    if (!section) return;
+    fetch('articles/index.json?v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (items) {
+        var published = (items || []).filter(function (a) { return a.published; });
+        section.innerHTML = published.map(function (a) {
+          return '<article class="journalCard card"><div class="kick">' + esc(a.date || 'JOURNAL') + '</div><h3>' + esc(a.title) + '</h3><p>' + esc(a.summary || '') + '</p><details><summary>阅读全文</summary><div class="journalBody">' + esc(a.body || '').replace(/\n/g, '<br>') + '</div></details></article>';
+        }).join('') || '<p class="muted">新的文字正在路上。</p>';
+      }).catch(function () { section.innerHTML = '<p class="muted">暂时无法加载文章。</p>'; });
+  }
+
   /* ================= 各项渲染 ================= */
   function renderHero() {
     var np = arrOf('photos').length, nr = arrOf('portraits').length;
@@ -139,13 +152,20 @@
       '<div class="num">' + pad(np) + ' FRAMES</div>' +
       '<div class="lab"><b>摄影作品</b><span>PHOTOGRAPHY / VIEW ALL ↗</span></div>';
 
+    var profile = DATA.profile || {};
+    if (profile.name) {
+      var h1 = document.querySelector('.hMain h1');
+      if (h1) h1.innerHTML = '你好，我是<br><em>' + esc(profile.name) + '</em>';
+      var intro = document.querySelector('.hDesc');
+      if (intro) intro.textContent = profile.intro || '';
+      var chips = document.querySelector('.hMain .chips');
+      if (chips) chips.innerHTML = (profile.tags || []).map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('');
+    }
     $('hAbout').innerHTML =
       '<div class="kick">ABOUT / 关于我</div>' +
-      '<ul>' +
-      '<li><b>南方科技大学</b><span>生物硕士 · 激光共聚焦显微成像</span></li>' +
-      '<li><b>西湖大学</b><span>博士在读 · 细胞生物学</span></li>' +
-      '<li><b>原料药贸易</b><span>数据分析师 / 产品分析师</span></li>' +
-      '</ul>';
+      '<ul>' + (profile.about || []).map(function (a) {
+        return '<li><b>' + esc(a.label) + '</b><span>' + esc(a.detail) + '</span></li>';
+      }).join('') + '</ul>';
 
     var strip = arrOf('portraits').slice(0, 5).map(function (p) {
       return '<img src="' + thumbOf(p) + '" alt="' + esc(p.t) + '">';
@@ -631,7 +651,7 @@
         });
       });
     }, { rootMargin: '-30% 0px -60% 0px' });
-    ['works', 'portraits', 'sites', 'social'].forEach(function (id) {
+    ['works', 'portraits', 'journal', 'sites', 'social'].forEach(function (id) {
       var el = $(id); if (el) io.observe(el);
     });
   }
@@ -684,13 +704,25 @@
         refresh();
         renderSites();
         renderSocial();
+        renderArticles();
         initReveal();
         initNav();
       });
     });
   }
 
+  function loadContentThenBoot() {
+    fetch('site-content.json?v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (remote) {
+        if (remote) ['photos','portraits','sites','socials','profile'].forEach(function (k) {
+          if (remote[k] !== undefined) DATA[k] = remote[k];
+        });
+      })
+      .catch(function () {})
+      .then(boot);
+  }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else { boot(); }
+    document.addEventListener('DOMContentLoaded', loadContentThenBoot);
+  } else { loadContentThenBoot(); }
 })();

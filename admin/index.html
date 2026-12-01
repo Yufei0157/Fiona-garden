@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fiona's Garden · 管理后台</title>
+<style>
+:root{--bg:#f4f5f1;--ink:#202722;--muted:#778078;--line:#e4e8e1;--green:#315c49;--orange:#e99a57;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 Inter,"Microsoft YaHei",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:auto;padding:28px 22px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{font:26px Georgia,serif}.brand small{display:block;font:10px Arial;letter-spacing:3px;color:var(--muted);margin-top:3px}
+.pill{border:1px solid var(--line);border-radius:30px;padding:8px 14px;background:#fff;color:#536057;text-decoration:none}
+.login,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 26px #253b2b0a}
+.login{max-width:640px;margin:10vh auto}.login h1{font:30px Georgia;margin:0 0 8px}.muted{color:var(--muted)}.field{display:flex;flex-direction:column;gap:6px;margin:13px 0}.field label{font-size:12px;color:#59645c;font-weight:650}.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fcfdfa;color:var(--ink);outline:none}.field textarea{min-height:105px;resize:vertical}.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--green);color:#fff;font-weight:650}.btn.secondary{background:#edf2ed;color:#315c49}.btn.warn{background:#fff0e5;color:#a65d28}.btn:disabled{opacity:.5;cursor:wait}
+.notice{padding:12px 14px;border-radius:12px;background:#f5f4ec;color:#71664a;font-size:12px;margin:14px 0}.notice.red{background:#fff0ee;color:#934e43}.topstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px}.stat b{display:block;font:25px Georgia}.layout{display:grid;grid-template-columns:205px 1fr;gap:18px}.side{display:flex;flex-direction:column;gap:6px}.side button{text-align:left;padding:11px 13px;border:0;border-radius:10px;background:transparent;color:#536057}.side button.active,.side button:hover{background:#e7eee7;color:#244b38}.content{min-width:0}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}.toolbar h2{margin:0;font:27px Georgia}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{display:grid;grid-template-columns:68px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);padding:10px;border-radius:13px;margin:9px 0}.thumb{width:68px;height:68px;object-fit:cover;border-radius:9px;background:#eef0eb}.item input{min-width:0;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin:2px 0}.item small{color:var(--muted)}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{border:0;border-radius:8px;padding:7px 10px;background:#edf2ed;color:#315c49}.json{min-height:320px;font:12px/1.5 ui-monospace,monospace}.hidden{display:none!important}.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:20px}.article{border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0}.article h3{margin:0 0 8px}.danger{color:#a34e40}.tag{font-size:11px;padding:4px 8px;background:#eef2ec;border-radius:30px;color:#526153}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(3,1fr)}.side button{text-align:center;font-size:12px;padding:9px 5px}.grid2,.topstats{grid-template-columns:1fr}.shell{padding:16px 12px 40px}.panel{padding:17px}.login{margin:5vh auto}}
+</style></head><body>
+<div id="loginView" class="login">
+<h1>Fiona's Garden</h1><p class="muted">内容管理后台 · GitHub 私人授权</p>
+<div class="notice">请使用仅授权 <b>Yufei0157/Fiona-garden</b> 的 Fine-grained Personal Access Token。权限建议：Contents Read and write；Metadata Read-only。Token 只保存在本页面内存中，刷新页面后需要重新输入。</div>
+<div class="field"><label>GitHub Token</label><input id="token" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+<button class="btn" id="loginBtn">验证并进入后台</button><div class="status" id="loginStatus"></div>
+<p class="muted" style="font-size:12px">创建 Token：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens。</p>
+</div>
+<div id="app" class="shell hidden">
+<header><div class="brand">Fiona's Garden<small>CONTENT STUDIO / 管理后台</small></div><div class="actions"><a class="pill" href="../" target="_blank">查看网站 ↗</a><button class="pill" id="logout">退出授权</button></div></header>
+<div class="topstats"><div class="stat"><b id="photoStat">—</b><span class="muted">摄影作品</span></div><div class="stat"><b id="portraitStat">—</b><span class="muted">个人照片</span></div><div class="stat"><b id="articleStat">—</b><span class="muted">已发布文章</span></div></div>
+<div class="layout"><nav class="side">
+<button class="active" data-tab="gallery">图片与作品</button><button data-tab="profile">个人简介 / 首页</button><button data-tab="collections">网站与社交账号</button><button data-tab="articles">文章发布</button><button data-tab="garden">3D 花园设置</button><button data-tab="stats">访问统计</button>
+</nav><main class="content">
+<section class="panel" id="tab-gallery"><div class="toolbar"><h2>图片与作品</h2><span class="tag">直接发布到 GitHub</span></div>
+<div class="grid2"><div class="field"><label>作品分类</label><select id="gallerySet"><option value="photos">摄影作品</option><option value="portraits">个人照片</option></select></div><div class="field"><label>添加图片（可多选）</label><input id="imageFiles" type="file" accept="image/*" multiple></div></div>
+<p class="muted">图片会自动压缩为 JPG（最长边 1500px），并生成 360px 缩略图。新增图片会提交到 works/plates/。</p><div id="galleryList"></div><button class="btn" id="saveGallery">保存作品标题与说明</button><div class="status" id="galleryStatus"></div>
+</section>
+<section class="panel hidden" id="tab-profile"><div class="toolbar"><h2>个人简介 / 首页</h2><button class="btn" id="saveProfile">保存简介</button></div>
+<div class="field"><label>姓名</label><input id="profileName"></div><div class="field"><label>个人介绍</label><textarea id="profileIntro"></textarea></div><div class="field"><label>首页标签（每行一个）</label><textarea id="profileTags"></textarea></div><div class="field"><label>关于我条目 JSON</label><textarea class="json" id="profileAbout"></textarea></div><div class="status" id="profileStatus"></div>
+</section>
+<section class="panel hidden" id="tab-collections"><div class="toolbar"><h2>网站与社交账号</h2><button class="btn" id="saveCollections">保存内容</button></div>
+<div class="field"><label>个人网站 / 项目列表 JSON</label><textarea class="json" id="sitesJson"></textarea></div><div class="field"><label>社交媒体账号 JSON</label><textarea class="json" id="socialsJson"></textarea></div><div class="status" id="collectionsStatus"></div>
+</section>
+<section class="panel hidden" id="tab-articles"><div class="toolbar"><h2>文章发布</h2><button class="btn" id="newArticle">＋ 新建文章</button></div><div id="articleList"></div><div id="articleEditor" class="hidden">
+<div class="field"><label>文章标题</label><input id="articleTitle"></div><div class="field"><label>摘要</label><textarea id="articleSummary"></textarea></div><div class="field"><label>正文（支持换行）</label><textarea id="articleBody" style="min-height:260px"></textarea></div>
+<div class="grid2"><div class="field"><label>发布日期</label><input id="articleDate" type="date"></div><div class="field"><label>发布状态</label><select id="articlePublished"><option value="true">已发布</option><option value="false">草稿</option></select></div></div>
+<div class="actions"><button class="btn" id="saveArticle">保存文章</button><button class="btn secondary" id="cancelArticle">取消</button></div><div class="status" id="articleStatus"></div></div>
+</section>
+<section class="panel hidden" id="tab-garden"><div class="toolbar"><h2>3D 花园设置</h2><button class="btn" id="saveGarden">保存设置</button></div>
+<div class="notice">这里只调整首页文案与默认光照时段，不改动原有 Three.js 房屋、花园模型和动画结构。</div>
+<div class="field"><label>默认时段</label><select id="gardenMode"><option value="night">暗夜</option><option value="dusk">薄暮</option><option value="day">白昼</option><option value="sunset">夕阳</option></select></div>
+<div class="field"><label>眉题</label><input id="gardenEyebrow"></div><div class="grid2"><div class="field"><label>主标题</label><input id="gardenTitle"></div><div class="field"><label>标题强调文字</label><input id="gardenAccent"></div></div>
+<div class="field"><label>副标题</label><input id="gardenSubtitle"></div><div class="field"><label>作者身份说明</label><input id="gardenRole"></div><div class="status" id="gardenStatus"></div>
+</section>
+<section class="panel hidden" id="tab-stats"><div class="toolbar"><h2>访问统计</h2><button class="btn" id="saveAnalytics">保存统计设置</button></div>
+<div class="notice">使用 GoatCounter 统计页面浏览量、独立访客、来源与热门页面。需要先在 GoatCounter 创建免费站点，再把站点代码填在这里。统计数据由 GoatCounter 提供，不存放在 GitHub。</div>
+<div class="field"><label>GoatCounter 站点代码（例如 fiona-garden）</label><input id="goatCode" placeholder="your-site-code"></div><div class="status" id="statsStatus"></div><a class="pill" href="https://www.goatcounter.com/" target="_blank" rel="noopener">打开 GoatCounter ↗</a>
+</section>
+</main></div></div>
+<script>
+(function(){
+'use strict';
+const OWNER='Yufei0157',REPO='Fiona-garden',BRANCH='main',API='https://api.github.com/repos/'+OWNER+'/'+REPO;
+let token='',content={},articles=[],garden={},analytics={},editing=-1;
+const $=id=>document.getElementById(id), say=(id,msg)=>$(id).textContent=msg;
+const headers=()=>({'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'});
+async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||('GitHub API '+r.status));return d}
+function decode(s){return decodeURIComponent(escape(atob(s.replace(/\s/g,''))))}
+function encode(s){return btoa(unescape(encodeURIComponent(s)))}
+async function readFile(path){const d=await request(API+'/contents/'+path+'?ref='+BRANCH);return {sha:d.sha,text:decode(d.content)}}
+async function saveFile(path,text,message){let sha;try{sha=(await readFile(path)).sha}catch(e){if(!String(e.message).includes('404'))throw e}
+const body={message,content:encode(text),branch:BRANCH};if(sha)body.sha=sha;
+return request(API+'/contents/'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+async function saveJson(path,obj,msg){return saveFile(path,JSON.stringify(obj,null,2)+'\n',msg)}
+async function loadAll(){const [c,a,g,s]=await Promise.all(['site-content.json','articles/index.json','garden-settings.json','analytics.json'].map(readFile));
+content=JSON.parse(c.text);articles=JSON.parse(a.text);garden=JSON.parse(g.text);analytics=JSON.parse(s.text);renderAll()}
+function showTab(name){document.querySelectorAll('.side button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+name))}
+document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function renderAll(){ $('photoStat').textContent=content.photos.length;$('portraitStat').textContent=content.portraits.length;$('articleStat').textContent=articles.filter(a=>a.published).length;renderGallery();renderProfile();renderCollections();renderArticles();renderGarden();$('goatCode').value=analytics.goatcounterCode||''}
+function renderGallery(){const set=$('gallerySet').value,arr=content[set]||[];$('galleryList').innerHTML=arr.map((p,i)=>'<div class="item"><img class="thumb" src="../works/plates/thumbs/'+encodeURIComponent(p.f)+'" onerror="this.src=\'../works/plates/'+encodeURIComponent(p.f)+'\'"><div><input data-i="'+i+'" data-k="t" value="'+esc(p.t||'')+'" placeholder="作品标题"><input data-i="'+i+'" data-k="n" value="'+esc(p.n||'')+'" placeholder="一句说明"><small>'+esc(p.f||'')+'</small></div><button class="btn warn" data-del="'+i+'">删除</button></div>').join('')||'<p class="muted">还没有图片。</p>'}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+$('gallerySet').onchange=renderGallery;
+$('galleryList').addEventListener('input',e=>{const i=+e.target.dataset.i,k=e.target.dataset.k;if(k&&content[$('gallerySet').value][i])content[$('gallerySet').value][i][k]=e.target.value});
+$('galleryList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;content[$('gallerySet').value].splice(+b.dataset.del,1);renderGallery()});
+$('saveGallery').onclick=async()=>{try{say('galleryStatus','正在保存…');await saveJson('site-content.json',content,'Update gallery content');say('galleryStatus','已保存到 GitHub。网站更新可能需要等待 Pages 构建完成。');renderAll()}catch(e){say('galleryStatus','保存失败：'+e.message)}};
+function fileData(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
+async function compress(file,max,q){const img=new Image(),url=URL.createObjectURL(file);await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});const scale=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return new Promise(res=>c.toBlob(res,'image/jpeg',q))}
+async function putBinary(path,blob,message){const data=await fileData(blob);return request(API+'/contents/'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,content:data,branch:BRANCH})})}
+$('imageFiles').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;const set=$('gallerySet').value;try{say('galleryStatus','正在压缩并上传 '+files.length+' 张图片…');for(let i=0;i<files.length;i++){const f=files[i],base='upload-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+i+'.jpg',big=await compress(f,1500,.88),small=await compress(f,360,.78);await putBinary('works/plates/'+base,big,'Add gallery image '+base);await putBinary('works/plates/thumbs/'+base,small,'Add thumbnail '+base);content[set].push({f:base,t:f.name.replace(/\.[^.]+$/,''),n:''})}await saveJson('site-content.json',content,'Update gallery index');say('galleryStatus','上传完成，已同步至 GitHub。');renderAll()}catch(err){say('galleryStatus','上传中断：'+err.message+'。已成功上传的文件不会自动删除。')}e.target.value=''};
+function renderProfile(){const p=content.profile;$('profileName').value=p.name||'';$('profileIntro').value=p.intro||'';$('profileTags').value=(p.tags||[]).join('\n');$('profileAbout').value=JSON.stringify(p.about||[],null,2)}
+$('saveProfile').onclick=async()=>{try{content.profile={name:$('profileName').value,intro:$('profileIntro').value,tags:$('profileTags').value.split('\n').map(x=>x.trim()).filter(Boolean),about:JSON.parse($('profileAbout').value)};await saveJson('site-content.json',content,'Update profile content');say('profileStatus','简介已保存。')}catch(e){say('profileStatus','保存失败：'+e.message)}};
+function renderCollections(){$('sitesJson').value=JSON.stringify(content.sites,null,2);$('socialsJson').value=JSON.stringify(content.socials,null,2)}
+$('saveCollections').onclick=async()=>{try{content.sites=JSON.parse($('sitesJson').value);content.socials=JSON.parse($('socialsJson').value);await saveJson('site-content.json',content,'Update links and social accounts');say('collectionsStatus','已保存。')}catch(e){say('collectionsStatus','JSON 格式有误或保存失败：'+e.message)}};
+function renderArticles(){$('articleList').innerHTML=articles.map((a,i)=>'<div class="article"><div class="toolbar"><h3>'+esc(a.title)+'</h3><span class="tag">'+(a.published?'已发布':'草稿')+'</span></div><p class="muted">'+esc(a.date||'')+' · '+esc(a.summary||'')+'</p><div class="actions"><button data-edit="'+i+'">编辑</button><button class="danger" data-remove="'+i+'">删除</button></div></div>').join('')||'<p class="muted">还没有文章，点击“新建文章”开始发布。</p>'}
+$('articleList').onclick=e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-remove]');if(edit){editing=+edit.dataset.edit;const a=articles[editing];$('articleTitle').value=a.title;$('articleSummary').value=a.summary;$('articleBody').value=a.body;$('articleDate').value=a.date;$('articlePublished').value=String(!!a.published);$('articleEditor').classList.remove('hidden')}if(del){articles.splice(+del.dataset.remove,1);saveJson('articles/index.json',articles,'Delete article').then(()=>{renderArticles();renderAll()}).catch(e=>say('articleStatus',e.message))}};
+$('newArticle').onclick=()=>{editing=-1;['articleTitle','articleSummary','articleBody'].forEach(id=>$(id).value='');$('articleDate').value=new Date().toISOString().slice(0,10);$('articlePublished').value='true';$('articleEditor').classList.remove('hidden')};
+$('cancelArticle').onclick=()=>$('articleEditor').classList.add('hidden');
+$('saveArticle').onclick=async()=>{const a={title:$('articleTitle').value.trim(),summary:$('articleSummary').value.trim(),body:$('articleBody').value,date:$('articleDate').value,published:$('articlePublished').value==='true'};if(!a.title)return say('articleStatus','请填写标题。');if(editing<0)articles.unshift(a);else articles[editing]=a;try{await saveJson('articles/index.json',articles,'Publish or update article');say('articleStatus','文章已保存。');$('articleEditor').classList.add('hidden');renderAll()}catch(e){say('articleStatus','保存失败：'+e.message)}};
+function renderGarden(){['mode','eyebrow','title','accent','subtitle','role'].forEach(k=>{const id=k==='accent'?'gardenAccent':k==='role'?'gardenRole':'garden'+k[0].toUpperCase()+k.slice(1);$(id).value=garden[k]||''})}
+$('saveGarden').onclick=async()=>{try{garden={mode:$('gardenMode').value,eyebrow:$('gardenEyebrow').value,title:$('gardenTitle').value,accent:$('gardenAccent').value,subtitle:$('gardenSubtitle').value,role:$('gardenRole').value};await saveJson('garden-settings.json',garden,'Update 3D garden settings');say('gardenStatus','花园设置已保存。')}catch(e){say('gardenStatus',e.message)}};
+$('saveAnalytics').onclick=async()=>{try{analytics={goatcounterCode:$('goatCode').value.trim(),enabled:!!$('goatCode').value.trim()};await saveJson('analytics.json',analytics,'Update analytics settings');say('statsStatus','统计设置已保存；启用后请等待网站重新部署。')}catch(e){say('statsStatus',e.message)}};
+$('loginBtn').onclick=async()=>{const t=$('token').value.trim();if(!t)return say('loginStatus','请先输入 Token。');token=t;$('token').value='';try{say('loginStatus','正在验证…');const me=await request(API);if(!me.permissions||!me.permissions.push)throw new Error('当前 Token 没有此仓库写权限。');await loadAll();$('loginView').classList.add('hidden');$('app').classList.remove('hidden')}catch(e){token='';say('loginStatus','授权失败：'+e.message);$('token').value=''}};
+$('logout').onclick=()=>{token='';content={};articles=[];garden={};analytics={};$('app').classList.add('hidden');$('loginView').classList.remove('hidden');$('token').value=''};
+})();
+</script></body></html>

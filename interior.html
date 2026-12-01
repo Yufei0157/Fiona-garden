@@ -388,6 +388,11 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   .socGrid{grid-template-columns:1fr}
   .socBig,.socWide{grid-column:1;grid-row:auto}
 }
+  .journalGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .journalCard{padding:22px;border-radius:18px}.journalCard h3{font-size:20px;margin:12px 0 8px}
+  .journalCard p{font-size:13px;color:var(--ink2);line-height:1.8}.journalCard summary{cursor:pointer;color:#47745d;font-size:12px;margin-top:12px}
+  .journalBody{padding-top:12px;font-size:13px;line-height:1.9;color:var(--ink2)}
+  @media(max-width:760px){.journalGrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -398,6 +403,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
     <div class="navLinks" id="navLinks">
       <a href="#works" data-nav="works">摄影作品</a>
       <a href="#portraits" data-nav="portraits">个人照片</a>
+      <a href="#journal" data-nav="journal">文章</a>
       <a href="#sites" data-nav="sites">做的网址</a>
       <a href="#social" data-nav="social">自媒体</a>
     </div>
@@ -478,11 +484,21 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
     <div class="pExtra" id="pExtra" style="display:none"></div>
   </section>
 
+  <!-- ===== 文章 ===== -->
+  <section class="sec" id="journal">
+    <div class="secHead reveal">
+      <div><div class="kick">04 / JOURNAL</div><h2>文字<em>记录</em></h2></div>
+      <div class="secSide"><b>JOURNAL</b>一些想法与记录</div>
+      <a class="round" href="#sites">NEXT<br>↗</a>
+    </div>
+    <div class="journalGrid reveal" id="journalGrid"></div>
+  </section>
+
   <!-- ===== 做的网址 ===== -->
   <section class="sec" id="sites">
     <div class="secHead reveal">
       <div>
-        <div class="kick">04 &nbsp;/&nbsp; BUILT BY ME</div>
+        <div class="kick">05 &nbsp;/&nbsp; BUILT BY ME</div>
         <h2>做的<em>网址</em></h2>
       </div>
       <div class="secSide"><b>02 SITES</b>点卡片直接前往</div>
@@ -495,7 +511,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   <section class="sec" id="social">
     <div class="secHead reveal">
       <div>
-        <div class="kick">05 &nbsp;/&nbsp; ELSEWHERE</div>
+        <div class="kick">06 &nbsp;/&nbsp; ELSEWHERE</div>
         <h2>自媒体<em>账号</em></h2>
       </div>
       <div class="secSide"><b>04 PLATFORMS</b>前往主页 / 扫码关注</div>
@@ -517,7 +533,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
       <div class="footNote">有新想法时点这里，我改完会同步到这个网址</div>
     </div>
   </div>
-  <div class="copyright">© 2026 Fiona Liu · Fiona's Garden · Made with WorkBuddy</div>
+  <div class="copyright">© 2026 Fiona Liu · Fiona's Garden</div>
 </main>
 
 <!-- 灯箱 -->
@@ -578,5 +594,13 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 
 <script src="vendor/jszip.min.js"></script>
 <script src="interior.js"></script>
+<script>
+(function(){
+  fetch('analytics.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(a=>{
+    if(!a||!a.enabled||!a.goatcounterCode)return;
+    var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.dataset.goatcounter='https://'+a.goatcounterCode+'.goatcounter.com/count';document.head.appendChild(s);
+  }).catch(()=>{});
+})();
+</script>
 </body>
 </html>
