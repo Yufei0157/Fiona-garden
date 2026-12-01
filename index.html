@@ -1138,5 +1138,21 @@ requestAnimationFrame(()=>setTimeout(()=>document.getElementById('loader').class
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') card.classList.remove('show'); });
 })();
 </script>
-</body>
+<script>
+(function(){
+  fetch('garden-settings.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{
+    if(!s)return;
+    var eyebrow=document.querySelector('.hero .eyebrow'),title=document.querySelector('.hero h1'),sub=document.querySelector('.hero .sub'),role=document.querySelector('.author .role');
+    if(eyebrow&&s.eyebrow)eyebrow.innerHTML='<i></i>'+s.eyebrow;
+    if(title&&s.title)title.innerHTML=s.title+'<em>'+((s.accent)||'Website')+'</em>';
+    if(sub&&s.subtitle)sub.textContent=s.subtitle;
+    if(role&&s.role)role.textContent=s.role;
+    if(s.mode){var b=document.querySelector('#modes .ctrl[data-mode="'+s.mode+'"]');if(b)b.click();}
+  }).catch(()=>{});
+  fetch('analytics.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(a=>{
+    if(!a||!a.enabled||!a.goatcounterCode)return;
+    var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.dataset.goatcounter='https://'+a.goatcounterCode+'.goatcounter.com/count';document.head.appendChild(s);
+  }).catch(()=>{});
+})();
+</script>\n</body>
 </html>
