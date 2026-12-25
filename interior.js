@@ -37,7 +37,8 @@
       { f: 'bedchamber-photo-02.jpg', t: '花展的午后', n: '草帽、黑裙子，和一整片开好的花。' },
       { f: 'bedchamber-photo-03.jpg', t: '毕业那天', n: '南科大的草坪，橙蓝色的学位服。' },
       { f: 'bedchamber-photo-04.jpg', t: '渔港与花冠', n: '簪花、旗袍，和身后停着的蓝船。' },
-      { f: 'bedchamber-photo-05.jpg', t: '肖像', n: '一张安静的、看向别处的照片。' }
+      { f: 'bedchamber-photo-05.jpg', t: '肖像', n: '一张安静的、看向别处的照片。' },
+      { f: 'bedchamber-photo-06.jpg', t: '延吉的夜', n: '霓虹亮起，在街边留下的一张合影。' }
     ],
     sites: [
       { name: 'BioLab Atlas · 生物学实验图谱', en: 'A PROTOCOL ATLAS', badge: 'BIOLAB ATLAS',
